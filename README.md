@@ -1,22 +1,62 @@
 # KUKA KR 10 mobile manipulator
 
-ROS 2 Jazzy simulation project for a six-axis KUKA KR 10 R1100 arm mounted on a mobile base. The aim is to inspect the combined model in RViz and simulate the arm and base together in Gazebo Sim.
+A ROS 2 Jazzy model of a KUKA KR 10 R1100 sixx arm on a differential-drive base. View the joints in RViz or launch the combined robot in an empty Gazebo Sim world. The model includes a caster, a simulated LiDAR, and a six-joint trajectory controller.
 
-**Repository status** — Workspace outline only. The robot descriptions, meshes, launch files and simulation results are pending import. There is no runnable simulation in this revision.
+## Build
 
-## Planned ROS 2 workspace
+The two text parts contain all 14 original STL meshes compressed together. The commands below restore and check the archive before building.
 
-| Package under `src/` | Contents |
+Start in a terminal with ROS 2 Jazzy, Gazebo Sim, colcon and rosdep installed. Run the following commands in a new workspace.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+mkdir -p ~/kuka_ws/src
+cd ~/kuka_ws
+git clone https://github.com/junejareedhima/kuka-kr10-mobile-manipulator.git src/kuka-kr10-mobile-manipulator
+cd src/kuka-kr10-mobile-manipulator
+cat meshes.tar.xz.b64.00 meshes.tar.xz.b64.01 | base64 --decode > meshes.tar.xz
+echo '9b4d81cd25bb78b5a3c15aaac5bfd0fdbdf80198fe2cd9d2b964ac3cbe1842ea  meshes.tar.xz' | sha256sum --check && tar -xJf meshes.tar.xz
+cd ../..
+rosdep install --from-paths src --ignore-src -r -y
+colcon build --symlink-install --packages-select mobile_manipulator
+source install/setup.bash
+```
+
+## View the model in RViz
+
+```bash
+ros2 launch mobile_manipulator display.launch.py
+```
+
+Move the joint sliders to inspect the arm. Add `with_payload:=true` to display the optional payload. Stop the display launch before starting the simulation so the two launches do not publish competing joint states.
+
+## Simulate in Gazebo
+
+```bash
+ros2 launch mobile_manipulator gazebo.launch.py
+```
+
+The launch file spawns the robot, connects Gazebo topics to ROS 2, then starts the joint state broadcaster and arm controller. Add `rviz:=false` to skip RViz.
+
+In another terminal, check the controllers and sensor output.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ~/kuka_ws/install/setup.bash
+ros2 control list_controllers
+ros2 topic echo /scan --once
+```
+
+| Interface | Purpose |
 | --- | --- |
-| `kr10_description` | Arm and base xacro files, mounting transform, meshes and RViz configuration |
-| `kr10_gazebo` | Gazebo world, spawn launch file and sensor bridges |
-| `kr10_control` | Mobile base drive, six arm joints and controller parameters |
+| `/cmd_vel` | Differential-drive velocity commands |
+| `/odom`, `/tf` | Base odometry and transforms |
+| `/scan` | Simulated LiDAR readings |
+| `/joint_states` | Wheel and arm joint feedback |
+| `arm_controller` | Position trajectories for joints `q1` through `q6` |
 
-## Simulation checks after import
+## Model and credits
 
-- Expand the combined xacro and run `check_urdf` on the resulting URDF. Confirm a single root and a connected chain from the base to the tool.
-- Inspect the mount, joint axes, limits and collision geometry in RViz.
-- Spawn in Gazebo Sim and check that the base remains stable at rest.
-- Verify simulated drive commands, arm joint states and LiDAR scans before integrating Nav2 and MoveIt 2.
+The combined Xacro joins the mounting plate to the chassis with a fixed joint. The arm model uses scaled geometry and inertial estimates. Treat the simulation as a model for development. Its dimensions and dynamics have not been validated against physical hardware.
 
-Keep generated colcon files out of version control. Record the ROS distribution, launch command and controller state alongside any simulation captures.
+The differential-drive descriptions in `mobile_base.xacro` and `mobile_base.gazebo` credit Aleksandar Haber. Their original notices are retained. The package manifest leaves the license unspecified. Check the applicable terms for the base and meshes before reuse.
