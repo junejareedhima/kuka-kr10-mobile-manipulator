@@ -1,0 +1,23 @@
+<?xml version="1.0" ?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find mobile_manipulator)/urdf/colors.xacro" />
+
+  <xacro:macro name="material_base_frame">
+    <material name="kuka_base_frame">
+      <color rgba="${color_base_frame}" />
+    </material>
+  </xacro:macro>
+
+  <xacro:macro name="material_moving_parts">
+    <material name="kuka_moving_parts">
+      <color rgba="${color_moving_parts}" />
+    </material>
+  </xacro:macro>
+
+  <xacro:macro name="material_sensors">
+    <material name="kuka_sensors">
+      <color rgba="${color_sensors}" />
+    </material>
+  </xacro:macro>
+
+</robot>
