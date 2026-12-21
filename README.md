@@ -2,6 +2,12 @@
 
 A ROS 2 Jazzy model of a KUKA KR 10 R1100 sixx arm on a differential-drive base. View the joints in RViz or launch the combined robot in an empty Gazebo Sim world. The model includes a caster, a simulated LiDAR, and a six-joint trajectory controller.
 
+## Simulation demo
+
+![KUKA KR 10 arm moving in RViz beside a Gazebo LiDAR scan of nearby obstacles](demo.svg)
+
+These two excerpts play at twice the recorded speed. On the left, the arm folds and extends in RViz. On the right, blue rays show where the simulated LiDAR scan meets obstacles in Gazebo. The default launch starts with an empty world.
+
 ## Build
 
 The two text parts contain all 14 original STL meshes compressed together. The commands below restore and check the archive before building.
