@@ -1,0 +1,445 @@
+<?xml version="1.0" ?>
+<robot name="kuka_arm" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <xacro:include filename="$(find mobile_manipulator)/urdf/constants.xacro" />
+    <xacro:include filename="$(find mobile_manipulator)/urdf/materials.xacro" />
+    <xacro:property name="arm_scale" value="0.46" />
+    <xacro:property name="base_height" value="0.090" />
+    <xacro:property name="base_z_scale" value="${base_height / 0.400}" />
+    <xacro:property name="mass_scale" value="${arm_scale ** 3}" />
+    <xacro:property name="inertia_scale" value="${arm_scale ** 5}" />
+    <xacro:property name="payload_mass" value="1.0" />
+    <xacro:arg name="with_payload" default="false" />
+        <!-- Mounting structure properties -->
+    <xacro:property name="plate_length" value="0.200" />
+    <xacro:property name="plate_width" value="0.200" />
+    <xacro:property name="plate_thickness" value="0.010" />
+
+    <xacro:property name="pedestal_length" value="0.120" />
+    <xacro:property name="pedestal_width" value="0.120" />
+    <xacro:property name="pedestal_height" value="0.150" />
+
+    <xacro:property name="aluminium_density" value="2700.0" />
+
+    <xacro:property name="plate_mass" value="${aluminium_density * plate_length * plate_width * plate_thickness}" />
+
+    <xacro:property name="pedestal_mass" value="${aluminium_density * pedestal_length * pedestal_width * pedestal_height}" />
+    
+
+    
+
+
+    <link name="base_link">
+
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="package://mobile_manipulator/meshes/kuka/visual/base_link.stl" scale="${arm_scale} ${arm_scale} ${base_z_scale}" />
+            </geometry>
+            <xacro:material_base_frame />
+        </visual>
+
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="package://mobile_manipulator/meshes/kuka/collision/base_link.stl" scale="${arm_scale} ${arm_scale} ${base_z_scale}" />
+            </geometry>
+        </collision>
+
+                <inertial>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+
+            <mass value="${16.8 * arm_scale**2 * base_z_scale}" />
+
+            <inertia
+                ixx="${arm_scale**2 * base_z_scale * (arm_scale**2 * 0.0435 + base_z_scale**2 * 0.2685)}"
+                ixy="${-0.000195 * arm_scale**4 * base_z_scale}"
+                ixz="${0.0809 * arm_scale**3 * base_z_scale**2}"
+                iyy="${arm_scale**2 * base_z_scale * (arm_scale**2 * 0.1425 + base_z_scale**2 * 0.2685)}"
+                iyz="${0.0000657 * arm_scale**3 * base_z_scale**2}"
+                izz="${0.186 * arm_scale**4 * base_z_scale}" />
+        </inertial>
+
+    </link>
+
+
+        <!-- Mounting plate: 200 x 200 x 10 mm -->
+
+        <link name="mounting_plate">
+
+        <visual>
+            <origin xyz="0 0 ${plate_thickness / 2}" rpy="0 0 0" />
+            <geometry>
+                <box size="${plate_length} ${plate_width} ${plate_thickness}" />
+            </geometry>
+            <material name="plate_grey">
+                <color rgba="0.4 0.4 0.4 1" />
+            </material>
+        </visual>
+
+        <collision>
+            <origin xyz="0 0 ${plate_thickness / 2}" rpy="0 0 0" />
+            <geometry>
+                <box size="${plate_length} ${plate_width} ${plate_thickness}" />
+            </geometry>
+        </collision>
+
+        <inertial>
+            <origin xyz="0 0 ${plate_thickness / 2}" rpy="0 0 0" />
+
+            <mass value="${plate_mass}" />
+
+            <inertia
+                ixx="${plate_mass * (plate_width**2 + plate_thickness**2) / 12}"
+                ixy="0"
+                ixz="0"
+                iyy="${plate_mass * (plate_length**2 + plate_thickness**2) / 12}"
+                iyz="0"
+                izz="${plate_mass * (plate_length**2 + plate_width**2) / 12}" />
+        </inertial>
+
+    </link>
+
+    
+
+
+    <!-- Pedestal: 120 x 120 x 150 mm -->
+
+        <link name="pedestal">
+
+        <visual>
+            <origin xyz="0 0 ${pedestal_height / 2}" rpy="0 0 0" />
+            <geometry>
+                <box size="${pedestal_length} ${pedestal_width} ${pedestal_height}" />
+            </geometry>
+            <material name="pedestal_grey">
+                <color rgba="0.5 0.5 0.5 1" />
+            </material>
+        </visual>
+
+        <collision>
+            <origin xyz="0 0 ${pedestal_height / 2}" rpy="0 0 0" />
+            <geometry>
+                <box size="${pedestal_length} ${pedestal_width} ${pedestal_height}" />
+            </geometry>
+        </collision>
+
+        <inertial>
+            <origin xyz="0 0 ${pedestal_height / 2}" rpy="0 0 0" />
+
+            <mass value="${pedestal_mass}" />
+
+            <inertia
+                ixx="${pedestal_mass * (pedestal_width**2 + pedestal_height**2) / 12}"
+                ixy="0"
+                ixz="0"
+                iyy="${pedestal_mass * (pedestal_length**2 + pedestal_height**2) / 12}"
+                iyz="0"
+                izz="${pedestal_mass * (pedestal_length**2 + pedestal_width**2) / 12}" />
+        </inertial>
+
+    </link>
+
+        <joint name="mounting_plate-pedestal" type="fixed">
+        <parent link="mounting_plate" />
+        <child link="pedestal" />
+        <origin xyz="0 0 ${plate_thickness}" rpy="0 0 0" />
+    </joint>
+
+        <joint name="pedestal-base_link" type="fixed">
+        <parent link="pedestal" />
+        <child link="base_link" />
+        <origin xyz="0 0 ${pedestal_height}" rpy="0 0 0" />
+    </joint>
+
+
+    <link name="link_1">
+
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="package://mobile_manipulator/meshes/kuka/visual/link_1.stl" scale="${arm_scale} ${arm_scale} ${arm_scale}" />
+            </geometry>
+            <xacro:material_moving_parts />
+        </visual>
+
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="package://mobile_manipulator/meshes/kuka/collision/link_1.stl" scale="${arm_scale} ${arm_scale} ${arm_scale}" />
+            </geometry>
+        </collision>
+
+        <inertial>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <mass value="${10.0 * mass_scale}" />
+            <inertia ixx="${1.24 * inertia_scale}" ixy="${-0.000146 * inertia_scale}" ixz="${-0.0353 * inertia_scale}" iyy="${1.19 * inertia_scale}" iyz="${-0.00761 * inertia_scale}" izz="${0.0912 * inertia_scale}" />
+        </inertial>
+
+    </link>
+
+
+    <joint name="q1" type="revolute">
+        <origin xyz="0 0 ${base_height}" rpy="0 0 0" />
+        <parent link="base_link" />
+        <child link="link_1" />
+        <axis xyz="0 0 -1" />
+        <limit effort="100" lower="${-DEG2RAD * 170}" upper="${DEG2RAD * 170}" velocity="${DEG2RAD * 300}" />
+        <dynamics damping="0.0" friction="0.0" />
+    </joint>
+
+
+    
+
+
+    <link name="link_2">
+
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="package://mobile_manipulator/meshes/kuka/visual/link_2.stl" scale="${arm_scale} ${arm_scale} ${arm_scale}" />
+            </geometry>
+            <xacro:material_moving_parts />
+        </visual>
+
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="package://mobile_manipulator/meshes/kuka/collision/link_2.stl" scale="${arm_scale} ${arm_scale} ${arm_scale}" />
+            </geometry>
+        </collision>
+
+        <inertial>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <mass value="${16.2 * mass_scale}" />
+            <inertia ixx="${7.81 * inertia_scale}" ixy="${0.00140 * inertia_scale}" ixz="${-0.176 * inertia_scale}" iyy="${7.78 * inertia_scale}" iyz="${0.0459 * inertia_scale}" izz="${0.0767 * inertia_scale}" />
+        </inertial>
+
+    </link>
+
+
+    <joint name="q2" type="revolute">
+        <origin xyz="${0.025 * arm_scale} 0 0" rpy="0 0 0" />
+        <parent link="link_1" />
+        <child link="link_2" />
+        <axis xyz="0 1 0" />
+        <limit effort="100" lower="${-DEG2RAD * 190}" upper="${DEG2RAD * 45}" velocity="${DEG2RAD * 225}" />
+        <dynamics damping="0.0" friction="0.0" />
+    </joint>
+
+
+    
+
+
+    <link name="link_3">
+
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="package://mobile_manipulator/meshes/kuka/visual/link_3.stl" scale="${arm_scale} ${arm_scale} ${arm_scale}" />
+            </geometry>
+            <xacro:material_moving_parts />
+        </visual>
+
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="package://mobile_manipulator/meshes/kuka/collision/link_3.stl" scale="${arm_scale} ${arm_scale} ${arm_scale}" />
+            </geometry>
+        </collision>
+
+        <inertial>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <mass value="${4.62 * mass_scale}" />
+            <inertia ixx="${4.37 * inertia_scale}" ixy="${-0.00000359 * inertia_scale}" ixz="${-0.186 * inertia_scale}" iyy="${4.38 * inertia_scale}" iyz="${-0.000112 * inertia_scale}" izz="${0.0236 * inertia_scale}" />
+        </inertial>
+
+    </link>
+
+
+        <joint name="q3" type="revolute">
+        <origin xyz="${0.560 * arm_scale} 0 0" rpy="0 0 0" />
+        <parent link="link_2" />
+        <child link="link_3" />
+        <axis xyz="0 1 0" />
+        <limit effort="100" lower="${-DEG2RAD * 120}" upper="${DEG2RAD * 156}" velocity="${DEG2RAD * 225}" />
+        <dynamics damping="0.0" friction="0.0" />
+    </joint>
+
+
+    
+
+
+    <link name="link_4">
+
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="package://mobile_manipulator/meshes/kuka/visual/link_4.stl" scale="${arm_scale} ${arm_scale} ${arm_scale}" />
+            </geometry>
+            <xacro:material_moving_parts />
+        </visual>
+
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="package://mobile_manipulator/meshes/kuka/collision/link_4.stl" scale="${arm_scale} ${arm_scale} ${arm_scale}" />
+            </geometry>
+        </collision>
+
+        <inertial>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <mass value="${6.47 * mass_scale}" />
+            <inertia ixx="${6.42 * inertia_scale}" ixy="${0.00101 * inertia_scale}" ixz="${-2.11 * inertia_scale}" iyy="${7.18 * inertia_scale}" iyz="${0.00229 * inertia_scale}" izz="${0.774 * inertia_scale}" />
+        </inertial>
+
+    </link>
+
+
+    <joint name="q4" type="revolute">
+        <origin xyz="0 0 ${0.035 * arm_scale}" rpy="0 0 0" />
+        <parent link="link_3" />
+        <child link="link_4" />
+        <axis xyz="-1 0 0" />
+        <limit effort="100" lower="${-DEG2RAD * 185}" upper="${DEG2RAD * 185}" velocity="${DEG2RAD * 381}" />
+        <dynamics damping="0.0" friction="0.0" />
+    </joint>
+
+
+    
+
+
+    <link name="link_5">
+
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="package://mobile_manipulator/meshes/kuka/visual/link_5.stl" scale="${arm_scale} ${arm_scale} ${arm_scale}" />
+            </geometry>
+            <xacro:material_moving_parts />
+        </visual>
+
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="package://mobile_manipulator/meshes/kuka/collision/link_5.stl" scale="${arm_scale} ${arm_scale} ${arm_scale}" />
+            </geometry>
+        </collision>
+
+        <inertial>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <mass value="${0.711 * mass_scale}" />
+            <inertia ixx="${0.704 * inertia_scale}" ixy="${-0.000729 * inertia_scale}" ixz="${-0.393 * inertia_scale}" iyy="${0.924 * inertia_scale}" iyz="${-0.00135 * inertia_scale}" izz="${0.221 * inertia_scale}" />
+        </inertial>
+
+    </link>
+
+
+    <joint name="q5" type="revolute">
+        <origin xyz="${0.515 * arm_scale} 0 0" rpy="0 0 0" />
+        <parent link="link_4" />
+        <child link="link_5" />
+        <axis xyz="0 1 0" />
+        <limit effort="100" lower="${-DEG2RAD * 120}" upper="${DEG2RAD * 120}" velocity="${DEG2RAD * 311}" />
+        <dynamics damping="0.0" friction="0.0" />
+    </joint>
+
+
+    
+
+
+    <link name="link_6">
+
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="package://mobile_manipulator/meshes/kuka/visual/link_6.stl" scale="${arm_scale} ${arm_scale} ${arm_scale}" />
+            </geometry>
+            <xacro:material_moving_parts />
+        </visual>
+
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="package://mobile_manipulator/meshes/kuka/collision/link_6.stl" scale="${arm_scale} ${arm_scale} ${arm_scale}" />
+            </geometry>
+        </collision>
+
+        <inertial>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <mass value="0.05" />
+            <inertia ixx="1e-5" ixy="0.0" ixz="0.0" iyy="1e-5" iyz="0.0" izz="1e-5" />
+        </inertial>
+
+    </link>
+
+
+    <joint name="q6" type="revolute">
+        <origin xyz="${0.080 * arm_scale} 0 0" rpy="0 0 0" />
+        <parent link="link_5" />
+        <child link="link_6" />
+        <axis xyz="-1 0 0" />
+        <limit effort="100" lower="${-DEG2RAD * 350}" upper="${DEG2RAD * 350}" velocity="${DEG2RAD * 492}" />
+        <dynamics damping="0.0" friction="0.0" />
+    </joint>
+
+
+    
+
+
+    <link name="tool" />
+
+
+    <joint name="link_6-tool" type="fixed">
+        <parent link="link_6" />
+        <child link="tool" />
+        <origin xyz="0 0 0" rpy="0 ${DEG2RAD * 90} 0" />
+    </joint>
+
+
+    
+            <!-- Optional test payload -->
+
+    <xacro:if value="$(arg with_payload)">
+
+        <link name="payload_link">
+
+            <visual>
+                <geometry>
+                    <box size="0.05 0.05 0.05" />
+                </geometry>
+                <material name="payload_blue">
+                    <color rgba="0.1 0.3 0.9 1" />
+                </material>
+            </visual>
+
+            <collision>
+                <geometry>
+                    <box size="0.05 0.05 0.05" />
+                </geometry>
+            </collision>
+
+            <inertial>
+                <origin xyz="0 0 0" rpy="0 0 0" />
+                <mass value="${payload_mass}" />
+
+                <inertia
+                    ixx="${payload_mass * 0.05**2 / 6}"
+                    ixy="0"
+                    ixz="0"
+                    iyy="${payload_mass * 0.05**2 / 6}"
+                    iyz="0"
+                    izz="${payload_mass * 0.05**2 / 6}" />
+            </inertial>
+
+        </link>
+
+        <joint name="payload_joint" type="fixed">
+            <parent link="link_6" />
+            <child link="payload_link" />
+            <origin xyz="0.05 0 0" rpy="0 0 0" />
+        </joint>
+
+    </xacro:if>
+
+</robot>
