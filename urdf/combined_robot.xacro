@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!-- Differential-drive base + KUKA KR 10 R1100 sixx arm (single <robot> root) -->
+<robot name="mobile_manipulator" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:include filename="$(find mobile_manipulator)/urdf/mobile_base.xacro"/>
+  <xacro:include filename="$(find mobile_manipulator)/urdf/kuka_arm.xacro"/>
+  <xacro:include filename="$(find mobile_manipulator)/urdf/arm_control.xacro"/>
+
+  <!-- Arm mount offset on the chassis (relative to body_link) -->
+  <xacro:property name="arm_mount_x" value="0.0"/>
+  <xacro:property name="arm_mount_y" value="0.0"/>
+
+  <!-- Plate bottom sits on chassis top: z = s1 + b/2 = 0.45 m -->
+  <joint name="arm_mount_joint" type="fixed">
+    <parent link="body_link"/>
+    <child link="mounting_plate"/>
+    <origin xyz="${arm_mount_x} ${arm_mount_y} ${s1 + b/2}" rpy="0 0 0"/>
+  </joint>
+
+</robot>
